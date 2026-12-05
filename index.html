@@ -1,29 +1,763 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Wheel Deal</title>
-
-<!-- Home screen and browser icons -->
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#111111">
-
-<!-- Opens full screen, like an app, when added to an iPhone home screen -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wheel Deal">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-
+<base target="_top">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=VT323&display=swap" rel="stylesheet">
 <style>
-  html, body { margin:0; height:100%; background:#111; }
-  iframe { display:block; border:0; width:100%; height:100vh; height:100dvh; }
+  :root {
+    --teal:#00b3a7; --pink:#ff2e93; --yellow:#ffe14d; --purple:#6a2bd9; --lime:#7cff4f;
+    --navy:#120a5c; --cream:#fff8e7; --ink:#111; --grey:#c3c3c3;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; color:var(--ink);
+    font:17px/1.4 "Trebuchet MS", Verdana, sans-serif;
+    background-color:var(--cream);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M10 30 q10 -14 20 0 t20 0 t20 0' fill='none' stroke='%23ff2e93' stroke-width='5' stroke-linecap='round'/%3E%3Cpolygon points='110,20 135,60 85,60' fill='%2300b3a7'/%3E%3Ccircle cx='40' cy='115' r='13' fill='none' stroke='%236a2bd9' stroke-width='5'/%3E%3Crect x='105' y='100' width='26' height='26' fill='%23ffe14d' stroke='%23111' stroke-width='3' transform='rotate(20 118 113)'/%3E%3Ccircle cx='80' cy='85' r='4' fill='%23111'/%3E%3Ccircle cx='145' cy='145' r='4' fill='%23111'/%3E%3Ccircle cx='15' cy='75' r='4' fill='%23111'/%3E%3Cpath d='M60 150 l12 -12 M66 150 l12 -12' stroke='%23111' stroke-width='3'/%3E%3C/svg%3E");
+  }
+  main { max-width:480px; margin:0 auto; padding:0 18px calc(56px + env(safe-area-inset-bottom)); }
+
+  /* Ticker */
+  .ticker { padding-top:calc(6px + env(safe-area-inset-top)) !important; background:var(--ink); color:var(--lime); font:22px/1 "VT323", monospace; overflow:hidden;
+            white-space:nowrap; padding:6px 0; border-bottom:4px solid var(--pink); }
+  .ticker span { display:inline-block; padding-left:100%; animation:scroll 22s linear infinite; }
+  @keyframes scroll { to { transform:translateX(-100%); } }
+
+  /* Logo */
+  .logo { text-align:center; margin:44px 0 14px; }
+  .logo h1 { font:34px/1 "Bungee Shade", "Bungee", Impact, sans-serif; margin:0; color:var(--purple);
+             text-shadow:3px 3px 0 var(--yellow), 6px 6px 0 var(--pink); transform:rotate(-3deg); }
+  .logo .tag { display:inline-block; margin-top:14px; background:var(--yellow); border:3px solid var(--ink);
+               font:14px "Bungee", Impact, sans-serif; padding:4px 10px; transform:rotate(2deg);
+               box-shadow:4px 4px 0 var(--ink); }
+
+  /* Win95-style windows */
+  .win { background:var(--grey); border:3px solid; border-color:#fff #444 #444 #fff;
+         box-shadow:6px 6px 0 var(--ink); margin-top:30px; }
+  .bar { display:flex; align-items:center; justify-content:space-between; padding:4px 6px;
+         background:linear-gradient(90deg, var(--navy), var(--purple) 60%, var(--pink)); color:#fff;
+         font:14px "Bungee", Impact, sans-serif; letter-spacing:.03em; }
+  .bar i { font-style:normal; display:inline-flex; gap:3px; }
+  .bar i b { width:18px; height:16px; background:var(--grey); color:var(--ink); border:2px solid;
+             border-color:#fff #444 #444 #fff; font:12px/12px sans-serif; text-align:center; }
+  .body { padding:18px; }
+
+  /* Status */
+  .status { border:3px solid var(--ink); padding:14px; font:22px/1.1 "Bungee", Impact, sans-serif; text-align:center; }
+  .status small { display:block; font:20px/1.2 "VT323", monospace; margin-top:6px; }
+  .free { background:var(--lime); }
+  .busy { background:var(--pink); color:#fff; }
+  .busy small { color:#fff; }
+  .blink { animation:blink 1.2s steps(2, start) infinite; }
+  @keyframes blink { to { visibility:hidden; } }
+
+  /* Form */
+  label { display:block; font:20px/1 "VT323", monospace; text-transform:uppercase; margin:12px 0 4px; }
+  label:first-child { margin-top:0; }
+  input, select { width:100%; font:inherit; font-size:16px; padding:10px; background:#fff; color:var(--ink);
+                  border:3px solid; border-color:#444 #fff #fff #444; border-radius:0; -webkit-appearance:none; }
+  select { background-image:linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+           background-position:calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size:6px 6px; background-repeat:no-repeat; }
+  input:focus, select:focus { outline:3px dashed var(--pink); outline-offset:2px; }
+  .row { display:block; }
+
+  button { font:18px "Bungee", Impact, sans-serif; width:100%; margin-top:16px; padding:14px; cursor:pointer;
+           background:var(--yellow); color:var(--ink); border:3px solid var(--ink); border-radius:0;
+           box-shadow:5px 5px 0 var(--purple); transition:transform .05s; }
+  button:active { transform:translate(4px,4px); box-shadow:1px 1px 0 var(--purple); }
+  button[disabled] { opacity:.6; }
+  button.small { width:auto; margin:0; padding:8px 10px; font-size:12px; background:var(--pink); color:#fff;
+                 box-shadow:3px 3px 0 var(--ink); }
+
+  .msg { margin-top:12px; font:20px/1.1 "VT323", monospace; }
+  .msg.err { color:#d1004f; } .msg.ok { color:#007a35; }
+
+  /* List */
+  .day { display:inline-block; font:14px "Bungee", Impact, sans-serif; background:var(--teal); color:#fff;
+         border:3px solid var(--ink); padding:3px 8px; margin:14px 0 8px; transform:rotate(-1.5deg); }
+  .day:first-child { margin-top:0; }
+  .item { display:flex; align-items:center; gap:10px; background:#fff; border:3px solid var(--ink);
+          padding:10px; margin-bottom:10px; }
+  .item:nth-child(odd) { box-shadow:4px 4px 0 var(--teal); }
+  .item:nth-child(even) { box-shadow:4px 4px 0 var(--pink); }
+  .item .info { flex:1; min-width:0; }
+  .item .who { font:16px "Bungee", Impact, sans-serif; }
+  .item .meta { font:20px/1.1 "VT323", monospace; }
+  .empty { font:20px "VT323", monospace; text-align:center; margin:0; }
+
+  footer { text-align:center; font:18px "VT323", monospace; margin-top:40px; background:var(--cream); border:3px solid var(--ink); padding:10px; box-shadow:4px 4px 0 var(--teal); }
+  footer b { background:var(--ink); color:var(--lime); padding:2px 8px; letter-spacing:.15em; }
+  .hidden { display:none; }
+  #login { margin-top:12vh; }
+  body.login-only footer { display:none; }
+
+  /* Sound toggle */
+  .snd { display:inline-block; width:auto; margin:16px 0 0; padding:6px 10px; font:18px/1 "VT323", monospace;
+         background:var(--grey); color:var(--ink); border:3px solid; border-color:#fff #444 #444 #fff; box-shadow:3px 3px 0 var(--ink); }
+
+  /* Car pet */
+  .pet { text-align:center; }
+  .pet svg { width:250px; height:170px; display:block; margin:0 auto; overflow:visible; }
+  .pet .bob { animation:bob 1.6s ease-in-out infinite; transform-origin:100px 140px; }
+  .pet.vroom .bob { animation:zoom .35s ease-in-out infinite; }
+  .pet.lonely .bob, .pet.hungry .bob { animation:bob 3s ease-in-out infinite; }
+  @keyframes bob { 50% { transform:translateY(-6px); } }
+  @keyframes zoom { 50% { transform:translate(3px,-3px) rotate(1.5deg); } }
+  .pet .mood { font:18px/1.15 "Bungee", Impact, sans-serif; margin:10px 0 4px; }
+  .pet .facts { font:19px/1.15 "VT323", monospace; }
+  .meter { display:flex; align-items:center; gap:8px; font:18px "VT323", monospace; margin-top:8px; text-align:left; }
+  .meter span:first-child { width:70px; }
+  .meter .track { flex:1; height:16px; background:#fff; border:3px solid var(--ink); }
+  .meter .fill { height:100%; }
+  .duo { display:flex; gap:10px; } .duo button { font-size:14px; padding:12px 6px; }
+
+  /* Leaderboard */
+  .lb-row { display:flex; align-items:center; gap:10px; background:#fff; border:3px solid var(--ink); padding:10px; margin-bottom:10px; }
+  .lb-rank { font:22px "Bungee", Impact, sans-serif; width:30px; text-align:center; }
+  .lb-main { flex:1; min-width:0; }
+  .lb-name { font:16px "Bungee", Impact, sans-serif; }
+  .lb-bar { height:12px; border:2px solid var(--ink); margin:4px 0; background:var(--cream); }
+  .lb-bar div { height:100%; }
+  .lb-meta { font:18px/1 "VT323", monospace; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .badge { font:12px "Bungee", Impact, sans-serif; background:var(--yellow); border:3px solid var(--ink);
+           padding:4px 8px; box-shadow:3px 3px 0 var(--ink); transform:rotate(-2deg); }
+  .badge:nth-child(2) { background:var(--teal); color:#fff; transform:rotate(1.5deg); }
+  .badge:nth-child(3) { background:var(--pink); color:#fff; transform:rotate(-1deg); }
+
+
+  /* Takeover animation */
+  #takeover { position:fixed; inset:0; z-index:60; background:#1b0547; overflow:hidden; cursor:pointer; }
+  #takeover.out { opacity:0; transition:opacity .35s; }
+  .tk-scene, .tk-face { position:absolute; inset:0; }
+  .tk-scene svg { width:100%; height:100%; display:block; }
+  .tk-face { display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0;
+             background:radial-gradient(circle, #ff2e93 0, #6a2bd9 55%, #1b0547 100%); }
+  .tk-face svg { width:min(86vw, 420px); height:auto; overflow:visible; }
+  .tk-title { font:44px "Bungee Shade", "Bungee", Impact, sans-serif; color:#ffe14d; text-shadow:3px 3px 0 #111, 6px 6px 0 #00b3a7; margin-top:10px; transform:rotate(-4deg); }
+  .tk-skip { position:absolute; bottom:calc(16px + env(safe-area-inset-bottom)); width:100%; text-align:center; font:20px "VT323", monospace; color:#fff; opacity:.7; }
+  #takeover.play .tk-face { animation:tkFace 2s ease-out both; }
+  #takeover.play .tk-face .bob { animation:none; }
+  #takeover.play .tk-face .eyeOpen { animation:tkOpen 2s steps(1) both; }
+  #takeover.play .tk-face .eyeShut { animation:tkShut 2s steps(1) both; }
+  #takeover.play .tk-scene { animation:tkFadeIn .4s 1.8s both; }
+  #takeover.play .tk-car { transform-origin:200px 656px; animation:tkDrive 2.9s 2.1s cubic-bezier(.55,0,.75,.4) both; }
+  #takeover.play .tk-paw { transform-origin:150px 545px; animation:tkWave .3s 1.8s ease-in-out 6 alternate both; }
+  #takeover.play .tk-road { animation:tkRoad .4s linear infinite; }
+  #takeover.play .tk-puff { animation:tkPuff .5s 2.1s ease-out 5 both; }
+  #takeover.play .tk-bye { animation:tkFadeIn .5s 2.3s both; }
+  @keyframes tkFace { 0% { opacity:0; transform:scale(.3) rotate(-10deg); } 14% { opacity:1; transform:scale(1.08) rotate(3deg); }
+                      22% { transform:scale(1) rotate(0); } 85% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(1.25); } }
+  @keyframes tkOpen { 0% { opacity:1; } 38% { opacity:0; } 62% { opacity:1; } }
+  @keyframes tkShut { 0% { opacity:0; } 38% { opacity:1; } 62% { opacity:0; } }
+  @keyframes tkFadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes tkDrive { 0% { transform:translate(0,0) scale(1); } 8% { transform:translate(0,-6px) scale(.98); }
+                       100% { transform:translate(0,-236px) scale(.03); } }
+  @keyframes tkWave { from { transform:rotate(-18deg); } to { transform:rotate(14deg); } }
+  @keyframes tkRoad { to { stroke-dashoffset:-30; } }
+  @keyframes tkPuff { from { opacity:.8; transform:translate(0,0) scale(.6); } to { opacity:0; transform:translate(-20px,10px) scale(1.6); } }
+  #confetti { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:50; }
 </style>
 </head>
 <body>
-  <!-- Paste your Apps Script web app link (ends in /exec) between the quotes -->
-  <iframe src="https://script.google.com/macros/s/AKfycbwHy-w3blz9mfshPPFWtXZXse_RGwUAkXHpstUB5U_lCTrc76EdjTE3oAuz843iPnmOpA/exec" title="The Wheel Deal" allow="clipboard-write"></iframe>
+<div class="ticker"><span id="ticker">★ WELCOME TO THE WHEEL DEAL ★</span></div>
+<canvas id="confetti"></canvas>
+<div id="takeover" class="hidden" role="dialog" aria-label="Booking confirmed"><div id="tkScene" class="tk-scene"></div><div id="tkFace" class="tk-face"></div><div class="tk-skip">tap to skip</div></div>
+<main>
+  <div class="logo">
+    <h1 id="title">The Wheel Deal</h1>
+    <div class="tag">Totally radical car sharing</div><br>
+    <button id="sndBtn" class="snd" type="button">🔊 Sound on</button> <button id="musBtn" class="snd" type="button">🎵 Music on</button>
+  </div>
+
+  <section id="login" class="win hidden">
+    <div class="bar">Log on <i><b>_</b><b>□</b><b>×</b></i></div>
+    <div class="body">
+      <label for="pass">Secret passcode</label>
+      <input id="pass" type="password" autocomplete="current-password">
+      <button id="loginBtn">Let me in!</button>
+      <div id="loginMsg" class="msg err"></div>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="win">
+      <div class="bar">Car status.exe <i><b>_</b><b>□</b><b>×</b></i></div>
+      <div class="body"><div id="status" class="status"></div></div>
+    </div>
+
+    <div class="win">
+      <div class="bar"><span id="petBar">Turbo.exe</span> <i><b>_</b><b>□</b><b>×</b></i></div>
+      <div class="body">
+        <div id="pet" class="pet"></div>
+        <div class="duo">
+          <button id="fuelBtn" type="button">⛽ I filled up</button>
+          <button id="washBtn" type="button">🧽 I washed it</button>
+        </div>
+        <div id="petMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <div class="win">
+      <div class="bar">Book the wheels <i><b>_</b><b>□</b><b>×</b></i></div>
+      <div class="body">
+        <label for="who">Who's driving?</label>
+        <select id="who"></select>
+        <div class="row">
+          <div><label for="start">From</label><input id="start" type="datetime-local"></div>
+          <div><label for="end">Until</label><input id="end" type="datetime-local"></div>
+        </div>
+        <label for="note">Note (optional)</label>
+        <input id="note" maxlength="120" placeholder="e.g. Ikea run, back by 6">
+        <button id="bookBtn">Book it!</button>
+        <div id="bookMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <div class="win">
+      <div class="bar">Coming up <i><b>_</b><b>□</b><b>×</b></i></div>
+      <div class="body"><div id="list"></div></div>
+    </div>
+
+    <div class="win">
+      <div class="bar"><span id="lbBar">Hall of fame.exe</span> <i><b>_</b><b>□</b><b>×</b></i></div>
+      <div class="body"><div id="board"></div></div>
+    </div>
+  </section>
+
+  <footer>Best viewed on your phone, obviously <br><b id="counter">000003</b> trips this month</footer>
+</main>
+
+<script>
+  var state = { pass: '', data: null };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function forget(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (e) {
+        reject(new Error((e && e.message) || String(e)));
+      });
+      r[fn].apply(r, args);
+    });
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function toLocalInput(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function time(ms) { var d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function dayLabel(ms) {
+    var d = new Date(ms), t = new Date(); t.setHours(0,0,0,0);
+    var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    return d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+  }
+  function when(ms) { return dayLabel(ms) === 'Today' ? time(ms) : dayLabel(ms) + ' ' + time(ms); }
+  function rangeText(b) {
+    var sameDay = new Date(b.start).toDateString() === new Date(b.end).toDateString();
+    return time(b.start) + ' to ' + (sameDay ? time(b.end) : dayLabel(b.end) + ' ' + time(b.end));
+  }
+  function ago(ms) {
+    var m = Math.round((Date.now() - ms) / 60000);
+    if (m < 60) return 'just now';
+    if (m < 1440) return Math.round(m / 60) + 'h ago';
+    var d = Math.round(m / 1440); return d + (d === 1 ? ' day ago' : ' days ago');
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  // ---------- Sound (made in the browser, no files needed) ----------
+  var Snd = {
+    ctx: null, on: store('car_sound') !== 'off',
+    unlock: function () {
+      if (!this.on) return;
+      if (!this.ctx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; this.ctx = new C(); }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone: function (f, at, dur, type, vol, f2) {
+      if (!this.on || !this.ctx) return;
+      var c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    },
+    // Gentle background synth loop while the app is open (same chords as the cutscene)
+    bgOn: store('car_music') !== 'off', bgOut: null, bgDl: null, bgTimer: null, bgNext: 0, bgStep: 0, BG_VOL: 0.32,
+    startBg: function () {
+      if (!this.on || !this.bgOn) return; this.unlock(); if (!this.ctx || this.bgTimer) return;
+      var c = this.ctx, s = this;
+      this.bgOut = c.createGain(); this.bgOut.gain.setValueAtTime(0.0001, c.currentTime);
+      this.bgOut.gain.exponentialRampToValueAtTime(this.BG_VOL, c.currentTime + 2.5); this.bgOut.connect(c.destination);
+      var dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
+      dl.delayTime.value = 0.47; fb.gain.value = 0.4; wet.gain.value = 0.4;
+      dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.bgOut); this.bgDl = dl;
+      this.bgNext = c.currentTime + 0.1; this.bgStep = 0;
+      this.bgTimer = setInterval(function () { s.bgSchedule(); }, 400); this.bgSchedule();
+    },
+    stopBg: function () {
+      if (!this.bgTimer) return; clearInterval(this.bgTimer); this.bgTimer = null;
+      var out = this.bgOut, t = this.ctx.currentTime;
+      out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0.0001, t + 0.6);
+      setTimeout(function () { try { out.disconnect(); } catch (e) {} }, 3000);
+      this.bgOut = null;
+    },
+    duck: function (down) {
+      if (!this.bgOut || !this.ctx) return;
+      var g = this.bgOut.gain, t = this.ctx.currentTime;
+      g.cancelScheduledValues(t); g.setValueAtTime(Math.max(g.value, 0.0001), t);
+      if (down) g.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      else g.exponentialRampToValueAtTime(this.BG_VOL, t + 2);
+    },
+    bgSchedule: function () {
+      var c = this.ctx, midi = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+      var chords = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]], roots = [45, 41, 48, 43];
+      while (this.bgNext < c.currentTime + 1.5) {
+        var i = this.bgStep % 4, at = this.bgNext, len = 2.5, out = this.bgOut, dl = this.bgDl, ch = chords[i];
+        var v = function (type, f, t, dur, vol, cutoff, atk, echo, detune) {
+          var o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+          o.type = type; o.frequency.value = f; if (detune) o.detune.value = detune;
+          fl.type = 'lowpass'; fl.frequency.value = cutoff;
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + atk); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+          o.connect(fl); fl.connect(g); g.connect(out); if (echo) g.connect(dl); o.start(t); o.stop(t + dur + 0.05);
+        };
+        ch.forEach(function (m) { v('sawtooth', midi(m), at, len + 0.4, 0.035, 900, 0.8, false, -8); v('triangle', midi(m), at, len + 0.4, 0.05, 2000, 0.8, false, 8); });
+        v('sine', midi(roots[i] - 12), at, len, 0.22, 400, 0.15);
+        var pat = [0, 1, 2, 1, 2, 0, 1, 2];
+        for (var s = 0; s < 8; s++) v('triangle', midi(ch[pat[s]] + 12 + (this.bgStep % 8 >= 4 ? 12 : 0)), at + s * 0.3125, 0.28, 0.06, 3000, 0.01, true);
+        this.bgNext += len; this.bgStep++;
+      }
+    },
+    // Original synthwave cue for the booking cutscene (about 5 seconds, 96 BPM, A minor)
+    music: function () {
+      if (!this.on) return; this.unlock(); if (!this.ctx) return;
+      var c = this.ctx, t0 = c.currentTime + 0.05, beat = 0.625, six = beat / 4, END = 5.1;
+      var midi = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+      var out = c.createGain();
+      out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(0.85, t0 + 0.25);
+      out.gain.setValueAtTime(0.85, t0 + END - 0.6); out.gain.linearRampToValueAtTime(0.0001, t0 + END);
+      var comp = c.createDynamicsCompressor(); out.connect(comp); comp.connect(c.destination);
+      this.musicOut = out;
+      // Dotted-eighth echo for that Miami shimmer
+      var dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
+      dl.delayTime.value = beat * 0.75; fb.gain.value = 0.38; wet.gain.value = 0.35;
+      dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
+      var voice = function (type, f, at, dur, vol, cutoff, echo) {
+        var o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+        o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cutoff; fl.Q.value = 3;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(fl); fl.connect(g); g.connect(out); if (echo) g.connect(dl);
+        o.start(at); o.stop(at + dur + 0.05);
+      };
+      var chords = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]];  // Am, F, C, G
+      var roots = [33, 29, 36, 31];
+      chords.forEach(function (ch, i) {
+        var at = t0 + i * beat * 2, len = beat * 2, k, s;
+        ch.forEach(function (m) {            // warm detuned pad
+          [-10, 10].forEach(function (dt) {
+            var o = c.createOscillator(), g = c.createGain(), fl = c.createBiquadFilter();
+            o.type = 'sawtooth'; o.frequency.value = midi(m); o.detune.value = dt;
+            fl.type = 'lowpass'; fl.frequency.setValueAtTime(500, at); fl.frequency.linearRampToValueAtTime(1900, at + len);
+            g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.022, at + 0.25); g.gain.linearRampToValueAtTime(0.0001, at + len + 0.1);
+            o.connect(fl); fl.connect(g); g.connect(out); o.start(at); o.stop(at + len + 0.15);
+          });
+        });
+        for (k = 0; k < 4; k++) voice('sawtooth', midi(roots[i] + 12), at + k * beat / 2, beat / 2 * 0.85, 0.13, 520);   // pumping bass
+        var pat = [0, 1, 2, 1, 0, 2, 1, 2];
+        for (s = 0; s < 8; s++) voice('square', midi(ch[pat[s]] + 12), at + s * six, six * 0.85, 0.03, 3200, true);  // arp
+      });
+      // Lead hook over the C and G chords
+      [[76, 0], [74, 1], [72, 2], [74, 3], [71, 4], [74, 5], [79, 6]].forEach(function (n, i) {
+        var at = t0 + beat * 4 + n[1] * beat / 2, dur = i === 6 ? beat * 1.6 : beat / 2 * 0.9;
+        voice('sawtooth', midi(n[0]), at, dur, 0.05, 2600, true);
+      });
+      // Drums arrive with the sunset: kick, gated snare, offbeat hats
+      var noise = c.createBuffer(1, Math.floor(c.sampleRate * 0.4), c.sampleRate), d = noise.getChannelData(0), i;
+      for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      for (var b = 3; b * beat < END - 0.4; b++) {
+        var at = t0 + b * beat;
+        var ko = c.createOscillator(), kg = c.createGain();
+        ko.frequency.setValueAtTime(140, at); ko.frequency.exponentialRampToValueAtTime(42, at + 0.15);
+        kg.gain.setValueAtTime(0.55, at); kg.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
+        ko.connect(kg); kg.connect(out); ko.start(at); ko.stop(at + 0.35);
+        if (b % 2 === 1) {
+          var sn = c.createBufferSource(), bp = c.createBiquadFilter(), sg = c.createGain();
+          sn.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = 1700;
+          sg.gain.setValueAtTime(0.4, at); sg.gain.setValueAtTime(0.4, at + 0.16); sg.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+          sn.connect(bp); bp.connect(sg); sg.connect(out); sg.connect(dl); sn.start(at); sn.stop(at + 0.25);
+        }
+        var ht = at + beat / 2, hs = c.createBufferSource(), hp = c.createBiquadFilter(), hg = c.createGain();
+        hs.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 7000;
+        hg.gain.setValueAtTime(0.07, ht); hg.gain.exponentialRampToValueAtTime(0.0001, ht + 0.05);
+        hs.connect(hp); hp.connect(hg); hg.connect(out); hs.start(ht); hs.stop(ht + 0.06);
+      }
+    },
+    stopMusic: function () {
+      if (!this.musicOut || !this.ctx) return;
+      var g = this.musicOut.gain, t = this.ctx.currentTime;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.3);
+      this.musicOut = null;
+    },
+    play: function (name) {
+      if (!this.on) return; this.unlock(); if (!this.ctx) return;
+      var s = this, i;
+      if (name === 'book') { [523, 659, 784, 1047].forEach(function (f, i) { s.tone(f, i * 0.09, 0.12); }); [523, 659, 784].forEach(function (f) { s.tone(f, 0.4, 0.45, 'square', 0.04); }); }
+      if (name === 'cancel') { [784, 622, 523].forEach(function (f, i) { s.tone(f, i * 0.12, 0.14, 'sawtooth', 0.05); }); s.tone(392, 0.36, 0.5, 'sawtooth', 0.05, 110); }
+      if (name === 'fuel') { for (i = 0; i < 6; i++) s.tone(220 + Math.random() * 120, i * 0.11, 0.1, 'sine', 0.12, 520 + Math.random() * 200); }
+      if (name === 'wash') { for (i = 0; i < 9; i++) s.tone(700 + Math.random() * 500, i * 0.06, 0.07, 'sine', 0.06, 1500 + Math.random() * 600); }
+      if (name === 'modem') {
+        [[697,1209],[770,1336],[852,1477],[941,1336],[697,1477],[852,1209]].forEach(function (p, i) { s.tone(p[0], i * 0.09, 0.07, 'sine', 0.05); s.tone(p[1], i * 0.09, 0.07, 'sine', 0.05); });
+        s.tone(1100, 0.6, 0.35, 'square', 0.025, 2300); s.tone(2100, 0.95, 0.3, 'sawtooth', 0.02, 1200); s.tone(1650, 1.25, 0.25, 'square', 0.02, 2450);
+      }
+      if (name === 'meow') { s.tone(520, 0, 0.18, 'triangle', 0.12, 880); s.tone(880, 0.17, 0.4, 'triangle', 0.12, 430); }
+      if (name === 'vroom') { s.tone(70, 0, 0.5, 'sawtooth', 0.035, 180); s.tone(150, 0.45, 1.4, 'sawtooth', 0.03, 60); }
+      if (name === 'error') { s.tone(180, 0, 0.18, 'square', 0.05); s.tone(140, 0.2, 0.25, 'square', 0.05); }
+    }
+  };
+  function drawSnd() {
+    $('sndBtn').textContent = Snd.on ? '🔊 Sound on' : '🔇 Sound off';
+    $('musBtn').textContent = Snd.bgOn ? '🎵 Music on' : '🎵 Music off';
+    $('musBtn').style.opacity = Snd.on ? 1 : 0.5;
+  }
+  $('sndBtn').addEventListener('click', function () {
+    Snd.on = !Snd.on; store('car_sound', Snd.on ? 'on' : 'off'); drawSnd();
+    if (Snd.on) { Snd.unlock(); Snd.tone(880, 0, 0.1); Snd.tone(1320, 0.1, 0.12); Snd.startBg(); }
+    else { Snd.stopBg(); Snd.stopMusic(); }
+  });
+  $('musBtn').addEventListener('click', function () {
+    Snd.bgOn = !Snd.bgOn; store('car_music', Snd.bgOn ? 'on' : 'off'); drawSnd();
+    if (Snd.bgOn) Snd.startBg(); else Snd.stopBg();
+  });
+  // Browsers only allow sound after a tap, so the music starts on the first tap
+  document.addEventListener('click', function () { Snd.unlock(); if (!$('app').classList.contains('hidden')) Snd.startBg(); }, true);
+  document.addEventListener('visibilitychange', function () {
+    if (!Snd.ctx) return;
+    if (document.hidden) Snd.ctx.suspend(); else if (Snd.on) Snd.ctx.resume();
+  });
+  drawSnd();
+
+  // ---------- Confetti ----------
+  function confetti() {
+    if (reduceMotion) return;
+    var cv = $('confetti'), cx = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
+    var cols = ['#ff2e93', '#00b3a7', '#ffe14d', '#6a2bd9', '#7cff4f'], ps = [], i;
+    for (i = 0; i < 150; i++) ps.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, w: 6 + Math.random() * 8, h: 4 + Math.random() * 6,
+      vx: -2 + Math.random() * 4, vy: 2 + Math.random() * 4, r: Math.random() * 6, vr: -0.2 + Math.random() * 0.4,
+      c: cols[i % cols.length], sq: Math.random() < 0.3 });
+    var t0 = performance.now();
+    (function frame(t) {
+      cx.clearRect(0, 0, W, H);
+      ps.forEach(function (p) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.r += p.vr;
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+        if (p.sq) { cx.beginPath(); cx.moveTo(0, -p.w / 2); cx.lineTo(p.w / 2, p.w / 2); cx.lineTo(-p.w / 2, p.w / 2); cx.fill(); }
+        else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cx.restore();
+      });
+      if (t - t0 < 3200) requestAnimationFrame(frame); else cx.clearRect(0, 0, W, H);
+    })(t0);
+  }
+
+  // ---------- Ticker jokes ----------
+  var JOKES = [
+    'NO DOUBLE BOOKINGS, NO DRAMA', "FILL HER UP IF SHE'S LOW", 'BE KIND, REWIND THE SEAT',
+    'TALK TO THE HAND, NOT THE HANDBRAKE', 'THIS VEHICLE IS FULLY Y2K COMPLIANT',
+    'NOW LOADING... 56K OF PURE MOTORING', 'SAVE YOUR GAME BEFORE YOU PARK',
+    'HAZARD LIGHTS ARE NOT A RAVE', 'PLEASE REMOVE ALL CRISP PACKETS. ALL OF THEM.',
+    "YOU'VE GOT MAIL (IT'S PROBABLY A PARKING TICKET)", 'RESPECT THE RADIO PRESETS',
+    'CHECK YOUR MIRRORS LIKE YOU USED TO CHECK YOUR PAGER', 'DO NOT FEED TURBO CHEAP PETROL',
+    'WHOEVER LEFT THE SEAT IN FULL RECLINE: NOT COOL', 'CUP HOLDERS ARE FOR CUPS, NOT SECRETS',
+    'SPEED LIMITS STILL APPLY, EVEN IN 1997', 'EXTREME CAR SHARING ACTION, DUDE',
+    'DO NOT MAKE ME GET THE FLOPPY DISK OUT', 'TAPES IN THE GLOVEBOX ARE COMMUNAL PROPERTY',
+    'WASH ME? WASH ME. PLEASE.', 'THE AUX CABLE IS A PRIVILEGE, NOT A RIGHT', 'PARK IT LIKE IT’S HOT', 'TURBO DOES NOT HAVE A LICENCE. DO NOT TELL THE DVLA', 'NO, THE CAT CANNOT DRIVE YOU TO THE AIRPORT', 'IF IT FITS, TURBO SITS (ON THE DRIVER SEAT)'
+  ];
+  var jokePick = shuffle(JOKES).slice(0, 5);
+  function setTicker(status) { $('ticker').textContent = '★ ' + [status].concat(jokePick).join(' ★ ') + ' ★'; }
+
+  // ---------- Car pet ----------
+  function petMood(d) {
+    var now = Date.now(), c = d.care || {}, H = 3600000, D = 86400000;
+    var current = d.bookings.filter(function (b) { return b.start <= now && b.end > now; })[0];
+    var soon = d.bookings.filter(function (b) { return b.start > now && b.start - now < D; })[0];
+    if (current) return { key: 'vroom', text: d.pet + ' is cruising with ' + current.who + '. Wheee!' };
+    if (c.lastFuel && c.hoursSinceFuel >= c.hungryAfter) return { key: 'hungry', text: d.pet + ' says the car is HUNGRY! ' + c.hoursSinceFuel + 'h driven since the last fill-up.' };
+    if (c.lastWash && (now - c.lastWash.t) / D >= c.grubbyAfter) return { key: 'grubby', text: d.pet + ' refuses to sit in a grubby car. Bath time?' };
+    if (!soon && (!c.lastUsed || (now - c.lastUsed) / D >= c.lonelyAfter)) return { key: 'lonely', text: d.pet + ' misses you. Take me for a drive!' };
+    return { key: 'happy', text: d.pet + ' is purring. Totally fly.' };
+  }
+
+  function catSvg(k, o) {
+    o = o || {};
+    var P = '#9b5de5', PD = '#6a2bd9', PINK = '#ff8fc7', INK = '#111', body = P, extra = '', eyes, mouth, over = '';
+    if (k === 'grubby') { body = '#8f7bb0'; }
+    var eye = function (x, dx, dy, cls) {
+      return '<g' + (cls ? ' class="' + cls + '"' : '') + '><ellipse cx="' + x + '" cy="70" rx="12" ry="14" fill="#ffe14d" stroke="' + INK + '" stroke-width="4"/>' +
+        '<ellipse cx="' + (x + dx) + '" cy="' + (70 + dy) + '" rx="4" ry="10" fill="' + INK + '"/>' +
+        '<circle cx="' + (x + dx + 3) + '" cy="' + (64 + dy) + '" r="' + (k === 'lonely' ? 4 : 2.5) + '" fill="#fff"/></g>';
+    };
+    var closedR = '<path class="eyeShut" d="M110 72 Q122 60 134 72" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>';
+    var w = '<path d="M100 93 q-6 8 -12 2 M100 93 q6 8 12 2" fill="none" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>';
+    if (k === 'vroom') {
+      eyes = '<g><rect x="62" y="60" width="32" height="22" rx="8" fill="' + INK + '"/><rect x="106" y="60" width="32" height="22" rx="8" fill="' + INK + '"/>' +
+             '<path d="M94 66 H106" stroke="' + INK + '" stroke-width="4"/><path d="M68 66 l8 -3" stroke="#ff2e93" stroke-width="3" stroke-linecap="round"/><path d="M112 66 l8 -3" stroke="#ff2e93" stroke-width="3" stroke-linecap="round"/></g>';
+      mouth = '<path d="M88 95 Q100 112 112 95 Z" fill="' + INK + '"/><path d="M93 101 Q100 106 107 101" fill="#ff2e93"/>';
+      extra = '<g stroke="' + INK + '" stroke-width="5" stroke-linecap="round"><path d="M-30 60 H0"/><path d="M-38 85 H0"/><path d="M-30 110 H0"/></g>';
+    } else if (k === 'hungry') {
+      eyes = eye(78, 0, -4) + eye(122, 0, -4);
+      mouth = '<ellipse cx="100" cy="100" rx="5" ry="6" fill="' + INK + '"/>';
+      extra = '<g transform="translate(165 -25)"><ellipse cx="25" cy="15" rx="30" ry="20" fill="#fff" stroke="' + INK + '" stroke-width="4"/><circle cx="0" cy="42" r="5" fill="#fff" stroke="' + INK + '" stroke-width="3"/><text x="25" y="23" font-size="22" text-anchor="middle">⛽</text></g>';
+    } else if (k === 'grubby') {
+      eyes = eye(78, 0, 3) + eye(122, 0, 3) + '<path d="M65 66 H91 M109 66 H135" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>';
+      mouth = '<path d="M92 98 H108" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+      extra = '<g stroke="#7a4a1f" stroke-width="4" fill="none" stroke-linecap="round"><path d="M50 0 q-8 -10 0 -20 t0 -20"/><path d="M150 0 q-8 -10 0 -20 t0 -20"/></g>';
+      over = '<g fill="#7a4a1f" opacity=".85"><circle cx="70" cy="135" r="8"/><circle cx="128" cy="120" r="6"/><circle cx="118" cy="45" r="5"/><circle cx="62" cy="105" r="4"/></g>';
+    } else if (k === 'lonely') {
+      eyes = eye(78, -2, 4) + eye(122, 2, 4);
+      mouth = '<path d="M90 102 Q100 94 110 102" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/>';
+      over = '<path d="M68 86 q-6 10 0 14 q6 -4 0 -14 z" fill="#4fc3ff" stroke="' + INK + '" stroke-width="2"/>';
+    } else {
+      eyes = eye(78, 1, 0) + (o.wink ? eye(122, 1, 0, 'eyeOpen') + closedR : eye(122, 1, 0));
+      mouth = w;
+      extra = o.wink ? '' : '<g fill="#fff" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"><path d="M185 10 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/><path d="M5 25 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>';
+    }
+    return '<svg viewBox="-45 -45 290 205" aria-hidden="true">' + extra + '<g class="bob">' +
+      '<path d="M140 140 q50 -5 40 -55 q-4 -18 -18 -10" fill="none" stroke="' + INK + '" stroke-width="20" stroke-linecap="round"/>' +
+      '<path d="M140 140 q50 -5 40 -55 q-4 -18 -18 -10" fill="none" stroke="' + body + '" stroke-width="11" stroke-linecap="round"/>' +
+      '<ellipse cx="100" cy="128" rx="48" ry="30" fill="' + body + '" stroke="' + INK + '" stroke-width="5"/>' +
+      '<ellipse cx="80" cy="154" rx="14" ry="8" fill="' + body + '" stroke="' + INK + '" stroke-width="4"/><ellipse cx="120" cy="154" rx="14" ry="8" fill="' + body + '" stroke="' + INK + '" stroke-width="4"/>' +
+      '<path d="M50 55 L56 2 L94 30 Z M150 55 L144 2 L106 30 Z" fill="' + body + '" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M60 42 L63 16 L82 30 Z M140 42 L137 16 L118 30 Z" fill="' + PINK + '"/>' +
+      '<ellipse cx="100" cy="72" rx="58" ry="46" fill="' + body + '" stroke="' + INK + '" stroke-width="5"/>' +
+      '<path d="M91 30 l3 11 M100 28 v13 M109 30 l-3 11" stroke="' + PD + '" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="64" cy="92" r="7" fill="' + PINK + '" opacity=".7"/><circle cx="136" cy="92" r="7" fill="' + PINK + '" opacity=".7"/>' +
+      '<path d="M70 90 L34 84 M70 95 L34 99 M130 90 L166 84 M130 95 L166 99" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round"/>' +
+      eyes + '<path d="M94 86 L106 86 L100 93 Z" fill="#ff2e93" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' + mouth + over +
+      '</g></svg>';
+  }
+
+  // ---------- Full screen takeover: wink, then off into the sunset ----------
+  function sunsetSvg() {
+    var grid = '', i, xs = [-500, -300, -150, -50, 50, 150, 250, 350, 450, 550, 700, 900];
+    [432, 446, 466, 494, 534, 590, 664].forEach(function (y) { grid += '<path d="M0 ' + y + ' H400"/>'; });
+    xs.forEach(function (x) { grid += '<path d="M200 420 L' + x + ' 700"/>'; });
+    var stripes = ''; for (i = 0; i < 6; i++) stripes += '<rect x="0" y="' + (345 + i * 13) + '" width="400" height="' + (3 + i * 1.3) + '" fill="#000"/>';
+    return '<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
+      '<linearGradient id="tkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0547"/><stop offset=".35" stop-color="#6a2bd9"/><stop offset=".6" stop-color="#ff2e93"/><stop offset=".6" stop-color="#ff2e93"/><stop offset="1" stop-color="#ffb347"/></linearGradient>' +
+      '<linearGradient id="tkSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14d"/><stop offset="1" stop-color="#ff2e93"/></linearGradient>' +
+      '<mask id="tkMask"><rect width="400" height="700" fill="#fff"/>' + stripes + '</mask></defs>' +
+      '<rect width="400" height="420" fill="url(#tkSky)"/>' +
+      '<g fill="#fff" opacity=".8"><circle cx="40" cy="60" r="1.6"/><circle cx="120" cy="110" r="1.2"/><circle cx="330" cy="50" r="1.8"/><circle cx="280" cy="140" r="1.2"/><circle cx="70" cy="190" r="1.2"/><circle cx="360" cy="210" r="1.4"/></g>' +
+      '<circle cx="200" cy="395" r="115" fill="url(#tkSun)" mask="url(#tkMask)"/>' +
+      '<path d="M0 420 L60 360 L110 400 L170 340 L230 420 Z M230 420 L300 350 L340 390 L400 330 V420 Z" fill="#2b0a5c" opacity=".85"/>' +
+      '<rect y="420" width="400" height="280" fill="#160530"/>' +
+      '<g stroke="#ff2e93" stroke-width="2" opacity=".75">' + grid + '</g>' +
+      '<path d="M194 420 L206 420 L330 700 L70 700 Z" fill="#0d0320"/>' +
+      '<path d="M200 420 V700" stroke="#ffe14d" stroke-width="4" stroke-dasharray="14 16" class="tk-road"/>' +
+      '<g fill="#0d0320"><path d="M30 700 L40 470 L46 470 L50 700 Z"/><path d="M43 470 q-40 -10 -60 15 q30 -15 58 -8 Z M43 470 q40 -14 62 8 q-30 -12 -58 -2 Z M43 470 q-20 -30 -50 -30 q30 10 48 34 Z M43 470 q15 -32 48 -34 q-30 12 -42 38 Z"/>' +
+      '<path d="M358 700 L364 500 L369 500 L376 700 Z"/><path d="M366 500 q-35 -8 -52 12 q26 -12 50 -6 Z M366 500 q35 -12 54 6 q-26 -10 -50 -1 Z M366 500 q-18 -26 -44 -26 q26 8 42 30 Z"/></g>' +
+      '<text x="200" y="120" text-anchor="middle" class="tk-bye" font-size="34" fill="#ffe14d" stroke="#111" stroke-width="3" paint-order="stroke" font-family="Bungee, Impact, sans-serif" id="tkBye">Catch you later!</text>' +
+      '<g class="tk-car">' +
+        '<ellipse cx="200" cy="658" rx="95" ry="10" fill="#000" opacity=".5"/>' +
+        '<rect x="122" y="620" width="30" height="36" rx="6" fill="#222" stroke="#111" stroke-width="4"/><rect x="248" y="620" width="30" height="36" rx="6" fill="#222" stroke="#111" stroke-width="4"/>' +
+        '<path d="M138 575 L155 522 Q158 514 167 514 L233 514 Q242 514 245 522 L262 575 Z" fill="#cdfcff" stroke="#111" stroke-width="5" stroke-linejoin="round"/>' +
+        '<g class="tk-paw"><path d="M150 545 q-28 -22 -26 -50" fill="none" stroke="#111" stroke-width="16" stroke-linecap="round"/><path d="M150 545 q-28 -22 -26 -50" fill="none" stroke="#9b5de5" stroke-width="9" stroke-linecap="round"/><circle cx="124" cy="493" r="9" fill="#9b5de5" stroke="#111" stroke-width="4"/></g>' +
+        '<path d="M178 545 L181 515 L194 530 Z M222 545 L219 515 L206 530 Z" fill="#9b5de5" stroke="#111" stroke-width="3" stroke-linejoin="round"/>' +
+        '<ellipse cx="200" cy="556" rx="27" ry="22" fill="#9b5de5" stroke="#111" stroke-width="3"/>' +
+        '<rect x="112" y="570" width="176" height="62" rx="16" fill="#00b3a7" stroke="#111" stroke-width="5"/>' +
+        '<rect x="112" y="590" width="176" height="10" fill="#ffe14d" stroke="#111" stroke-width="3"/>' +
+        '<rect x="120" y="580" width="28" height="16" rx="4" fill="#ff2e93" stroke="#111" stroke-width="3" class="tk-light"/><rect x="252" y="580" width="28" height="16" rx="4" fill="#ff2e93" stroke="#111" stroke-width="3" class="tk-light"/>' +
+        '<rect x="174" y="606" width="52" height="17" fill="#ffe14d" stroke="#111" stroke-width="3"/><text x="200" y="619" text-anchor="middle" font-size="11" font-family="Bungee, Impact, sans-serif" fill="#111">TURBO</text>' +
+        '<g class="tk-puff" fill="#fff" opacity=".7"><circle cx="105" cy="640" r="9"/><circle cx="88" cy="648" r="6"/></g>' +
+      '</g></svg>';
+  }
+
+  var tkTimer = null;
+  function takeover(who, petName) {
+    if (reduceMotion) { Snd.play('book'); confetti(); return; }
+    Snd.duck(true); Snd.music();
+    var tk = $('takeover');
+    $('tkFace').innerHTML = catSvg('happy', { wink: true }) + '<div class="tk-title">Booked!</div>';
+    $('tkScene').innerHTML = sunsetSvg();
+    var bye = document.getElementById('tkBye'); if (bye) bye.textContent = 'Later, ' + who + '!';
+    tk.classList.remove('hidden', 'play', 'out'); void tk.offsetWidth; tk.classList.add('play');
+    setTimeout(function () { Snd.play('meow'); }, 650);
+    setTimeout(function () { Snd.play('vroom'); }, 2000);
+    clearTimeout(tkTimer);
+    tkTimer = setTimeout(endTakeover, 5200);
+  }
+  function endTakeover() {
+    var tk = $('takeover'); if (tk.classList.contains('hidden')) return;
+    clearTimeout(tkTimer); Snd.stopMusic(); Snd.duck(false); tk.classList.add('out');
+    setTimeout(function () { tk.classList.add('hidden'); tk.classList.remove('play', 'out'); confetti(); }, 350);
+  }
+
+  function renderPet(d) {
+    var m = petMood(d), c = d.care || {};
+    $('petBar').textContent = d.pet + '.exe';
+    var fuelPct = c.lastFuel ? Math.max(5, Math.round(100 - (c.hoursSinceFuel / c.hungryAfter) * 100)) : 70;
+    var cleanPct = c.lastWash ? Math.max(5, Math.round(100 - ((Date.now() - c.lastWash.t) / 86400000 / c.grubbyAfter) * 100)) : 70;
+    var bar = function (label, pct, col) { pct = Math.min(100, pct); return '<div class="meter"><span>' + label + '</span><div class="track"><div class="fill" style="width:' + pct + '%;background:' + (pct < 25 ? '#ff2e93' : col) + '"></div></div></div>'; };
+    $('pet').className = 'pet ' + m.key;
+    $('pet').innerHTML = catSvg(m.key) +
+      '<div class="mood">' + esc(m.text) + '</div>' +
+      '<div class="facts">Last fill-up: ' + (c.lastFuel ? esc(c.lastFuel.who) + ', ' + ago(c.lastFuel.t) : 'not logged yet') +
+      '<br>Last wash: ' + (c.lastWash ? esc(c.lastWash.who) + ', ' + ago(c.lastWash.t) : 'not logged yet') + '</div>' +
+      bar('Fuel', fuelPct, '#7cff4f') + bar('Shine', cleanPct, '#00b3a7');
+  }
+
+  // ---------- Leaderboard ----------
+  function renderBoard(d) {
+    var s = d.stats; $('lbBar').textContent = 'Hall of fame: ' + d.month;
+    var rows = d.people.map(function (p) { return { p: p, h: s.hours[p] || 0, f: s.fuel[p] || 0, w: s.wash[p] || 0 }; })
+      .sort(function (a, b) { return b.h - a.h || b.f - a.f; });
+    var max = Math.max.apply(null, rows.map(function (r) { return r.h; }).concat([1]));
+    var top = function (key) { var best = rows.slice().sort(function (a, b) { return b[key] - a[key]; })[0]; return best && best[key] > 0 ? best.p : null; };
+    var cols = ['#ff2e93', '#00b3a7', '#6a2bd9'], medals = ['🥇', '🥈', '🥉'];
+    var html = rows.map(function (r, i) {
+      return '<div class="lb-row"><div class="lb-rank">' + (r.h > 0 ? medals[i] || (i + 1) : '·') + '</div><div class="lb-main">' +
+        '<div class="lb-name">' + esc(r.p) + '</div>' +
+        '<div class="lb-bar"><div style="width:' + Math.round(r.h / max * 100) + '%;background:' + cols[i % 3] + '"></div></div>' +
+        '<div class="lb-meta">' + r.h + 'h · ⛽' + r.f + ' · 🧽' + r.w + '</div></div></div>';
+    }).join('');
+    var b = [], rw = top('h'), fh = top('f'), cm = top('w');
+    if (rw) b.push('<span class="badge">🏆 Road Warrior: ' + esc(rw) + '</span>');
+    if (fh) b.push('<span class="badge">⛽ Fuel Hero: ' + esc(fh) + '</span>');
+    if (cm) b.push('<span class="badge">🧽 Clean Machine: ' + esc(cm) + '</span>');
+    $('board').innerHTML = html + (b.length ? '<div class="badges">' + b.join('') + '</div>' : '<p class="empty">No champions yet. Go drive!</p>');
+  }
+
+  // ---------- Main ----------
+  function showLogin(msg) {
+    $('login').classList.remove('hidden'); $('app').classList.add('hidden'); document.body.classList.add('login-only');
+    $('loginMsg').textContent = msg || '';
+  }
+
+  function render(data) {
+    state.data = data;
+    if (data.app) { $('title').textContent = data.app; document.title = data.app; }
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden'); document.body.classList.remove('login-only');
+
+    var sel = $('who');
+    if (!sel.options.length) {
+      data.people.forEach(function (p) { var o = document.createElement('option'); o.value = o.textContent = p; sel.appendChild(o); });
+      var saved = store('car_who'); if (saved && data.people.indexOf(saved) > -1) sel.value = saved;
+    }
+
+    var now = Date.now();
+    var current = data.bookings.filter(function (b) { return b.start <= now && b.end > now; })[0];
+    var next = data.bookings.filter(function (b) { return b.start > now; })[0];
+    var st = $('status');
+    if (current) {
+      st.className = 'status busy';
+      st.innerHTML = '<span class="blink">●</span> ' + esc(current.who) + ' has the wheels<small>Back by ' + esc(when(current.end)) + '</small>';
+      setTicker(current.who.toUpperCase() + ' HAS THE CAR UNTIL ' + when(current.end).toUpperCase());
+    } else {
+      st.className = 'status free';
+      st.innerHTML = 'Free now! Woo!<small>' + (next ? 'Next up: ' + esc(next.who) + ', ' + esc(when(next.start)) : 'Nothing booked. All yours.') + '</small>';
+      setTicker('THE CAR IS FREE ' + (next ? 'UNTIL ' + when(next.start).toUpperCase() : 'RIGHT NOW'));
+    }
+    $('counter').textContent = ('000000' + ((data.stats && data.stats.trips) || 0)).slice(-6);
+
+    var list = $('list'), html = '', lastDay = '';
+    var upcoming = data.bookings.filter(function (b) { return b.end > now; });
+    if (!upcoming.length) html = '<p class="empty">Nothing booked yet. As if!</p>';
+    upcoming.forEach(function (b) {
+      var d = dayLabel(b.start);
+      if (d !== lastDay) { html += '<div class="day">' + esc(d) + '</div>'; lastDay = d; }
+      html += '<div class="item"><div class="info"><div class="who">' + esc(b.who) + '</div>' +
+              '<div class="meta">' + esc(rangeText(b)) + (b.note ? ' · ' + esc(b.note) : '') + '</div></div>' +
+              '<button class="small" data-id="' + esc(b.id) + '">Cancel</button></div>';
+    });
+    list.innerHTML = html;
+
+    if (data.care) renderPet(data);
+    if (data.stats) renderBoard(data);
+  }
+
+  function load() {
+    return call('getData', state.pass).then(render).catch(function (e) {
+      if (/passcode/i.test(e.message)) forget('car_pass');
+      showLogin(e.message);
+    });
+  }
+
+  $('loginBtn').addEventListener('click', function () {
+    state.pass = $('pass').value.trim();
+    if (!state.pass) return;
+    store('car_pass', state.pass);
+    Snd.play('modem');
+    load().then(function () { setTimeout(function () { Snd.startBg(); }, 1400); });
+  });
+  $('pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
+
+  $('start').addEventListener('change', function () {
+    var s = new Date($('start').value), e = new Date($('end').value);
+    if (!isNaN(s) && (isNaN(e) || e <= s)) $('end').value = toLocalInput(new Date(s.getTime() + 2 * 3600000));
+  });
+
+  $('bookBtn').addEventListener('click', function () {
+    var btn = this, msg = $('bookMsg');
+    var who = $('who').value, s = $('start').value, e = $('end').value;
+    if (!s || !e) { msg.className = 'msg err'; msg.textContent = 'Add a start and end time.'; Snd.play('error'); return; }
+    store('car_who', who);
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Booking... please hold';
+    call('book', state.pass, who, s, e, $('note').value).then(function (data) {
+      render(data); $('note').value = '';
+      msg.className = 'msg ok'; msg.textContent = 'Booked! The others have been sent a calendar invite.';
+      takeover(who, data.pet);
+    }).catch(function (err) {
+      msg.className = 'msg err'; msg.textContent = 'Not so fast! ' + err.message; Snd.play('error');
+    }).then(function () { btn.disabled = false; });
+  });
+
+  function doCare(type, btn) {
+    var who = $('who').value, msg = $('petMsg');
+    store('car_who', who);
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Saving...';
+    call('care', state.pass, type, who).then(function (data) {
+      render(data);
+      msg.className = 'msg ok';
+      msg.textContent = type === 'fuel' ? 'Nom nom! Thanks ' + who + ', ' + data.pet + ' is full.' : 'Squeaky clean! Thanks ' + who + '.';
+      Snd.play(type); confetti();
+    }).catch(function (err) {
+      msg.className = 'msg err'; msg.textContent = err.message; Snd.play('error');
+    }).then(function () { btn.disabled = false; });
+  }
+  $('takeover').addEventListener('click', endTakeover);
+  $('fuelBtn').addEventListener('click', function () { doCare('fuel', this); });
+  $('washBtn').addEventListener('click', function () { doCare('wash', this); });
+
+  $('list').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Sure?'; return; }
+    btn.disabled = true; btn.textContent = '...';
+    call('cancelBooking', state.pass, btn.dataset.id, $('who').value).then(function (data) { render(data); Snd.play('cancel'); }).catch(function (err) {
+      btn.disabled = false; btn.dataset.armed = ''; btn.textContent = 'Cancel';
+      var m = $('bookMsg'); m.className = 'msg err'; m.textContent = err.message; Snd.play('error');
+    });
+  });
+
+  // Default the form to the next whole hour, for 2 hours
+  (function () {
+    var d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
+    $('start').value = toLocalInput(d);
+    $('end').value = toLocalInput(new Date(d.getTime() + 2 * 3600000));
+  })();
+
+  setTicker('WELCOME TO THE WHEEL DEAL');
+  state.pass = store('car_pass') || '';
+  if (state.pass) load(); else showLogin('');
+  setInterval(function () { if (state.pass && !$('app').classList.contains('hidden')) load(); }, 120000);
+</script>
 </body>
 </html>
